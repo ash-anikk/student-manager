@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Z-Edu Student Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial; background: #f4f6f9; padding: 20px; }
+    h2 { text-align: center; }
+    input, select, button { padding: 8px; margin: 5px 0; width: 100%; }
+    button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+    .card { background: white; padding: 10px; margin-top: 10px; border-radius: 6px; }
+    .day-select { width: 49%; display: inline-block; }
+  </style>
+</head>
+<body>
+
+<h2>Z-Edu Student Manager</h2>
+
+<h3>Add Student</h3>
+<input type="text" id="name" placeholder="Student Name">
+<input type="number" id="fee" placeholder="Monthly Fee (৳)">
+<h4>Weekly Classes</h4>
+<select id="day" class="day-select">
+  <option value="Monday">Monday</option>
+  <option value="Tuesday">Tuesday</option>
+  <option value="Wednesday">Wednesday</option>
+  <option value="Thursday">Thursday</option>
+  <option value="Friday">Friday</option>
+  <option value="Saturday">Saturday</option>
+  <option value="Sunday">Sunday</option>
+</select>
+<input type="number" id="classes" class="day-select" placeholder="Number of Classes This Day">
+
+<button onclick="addStudent()">Add / Update Student</button>
+
+<h3>Total Monthly Income: ৳ <span id="total">0</span></h3>
+
+<div id="studentList"></div>
+
+<script>
+let students = JSON.parse(localStorage.getItem('students') || '[]');
+
+function saveData() {
+  localStorage.setItem('students', JSON.stringify(students));
+}
+
+function addStudent() {
+  let name = document.getElementById("name").value.trim();
+  let fee = parseInt(document.getElementById("fee").value);
+  let day = document.getElementById("day").value;
+  let classes = parseInt(document.getElementById("classes").value);
+
+  if (!name || !fee || !classes) {
+    alert("Fill all fields");
+    return;
+  }
+
+  // Check if student exists
+  let student = students.find(s => s.name === name);
+  if (student) {
+    // update classes for the day
+    if (!student.schedule) student.schedule = {};
+    student.schedule[day] = (student.schedule[day] || 0) + classes;
+    student.fee = fee; // update fee if changed
+  } else {
+    students.push({ name, fee, schedule: { [day]: classes } });
+  }
+
+  saveData();
+  render();
+}
+
+function removeStudent(index) {
+  students.splice(index, 1);
+  saveData();
+  render();
+}
+
+function render() {
+  let list = document.getElementById("studentList");
+  list.innerHTML = "";
+  let total = 0;
+
+  students.forEach((s, index) => {
+    total += s.fee;
+
+    let scheduleHtml = '';
+    for (let day in s.schedule) {
+      scheduleHtml += `${day}: ${s.schedule[day]} classes<br>`;
+    }
+
+    list.innerHTML += `
+      <div class="card">
+        <b>${s.name}</b><br>
+        Fee: ৳${s.fee}<br>
+        <b>Weekly Schedule:</b><br>
+        ${scheduleHtml}
+        <button onclick="removeStudent(${index})">Remove Student</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("total").innerText = total;
+}
+
+// Initial render
+render();
+</script>
+
+</body>
+</html>
